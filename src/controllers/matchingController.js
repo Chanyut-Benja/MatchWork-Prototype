@@ -127,10 +127,10 @@ function getFeed(req, res) {
     const candidateTags = db.getCandidateTags(candidateId);
     const jobs = db.getAllJobs();
 
-    // Filter out jobs that candidate already SKIPPED and apply advanced discovery filters
+    // Filter out jobs that candidate already swiped (skip or express_interest) and apply advanced discovery filters
     const availableJobs = jobs.filter(job => {
       const existingInteraction = db.findInteraction(candidateId, job.job_id, 'candidate');
-      if (existingInteraction && existingInteraction.action === 'skip') return false;
+      if (existingInteraction && (existingInteraction.action === 'skip' || existingInteraction.action === 'express_interest')) return false;
 
       const distanceKm = calculateDistanceKm(
         candidate.latitude,
@@ -223,10 +223,10 @@ function getFeed(req, res) {
     const jobTags = db.getJobTags(jobId);
     const candidates = db.getAllCandidates();
 
-    // Filter out candidates that recruiter already SKIPPED and apply discovery filters
+    // Filter out candidates that recruiter already swiped (skip or express_interest) and apply discovery filters
     const availableCandidates = candidates.filter(cand => {
       const existingInteraction = db.findInteraction(cand.candidate_id, jobId, 'recruiter');
-      if (existingInteraction && existingInteraction.action === 'skip') return false;
+      if (existingInteraction && (existingInteraction.action === 'skip' || existingInteraction.action === 'express_interest')) return false;
 
       const distanceKm = calculateDistanceKm(
         job.latitude,

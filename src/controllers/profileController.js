@@ -251,6 +251,16 @@ function getSeekerWeights(req, res) {
  * Recruiter creates a new Job Posting with required tags & weights
  */
 function createJob(req, res) {
+  const authUser = getAuthenticatedUser(req);
+  const role = ((authUser && authUser.role) || '').toLowerCase();
+
+  if (role === 'candidate') {
+    return res.status(403).json({
+      success: false,
+      message: 'เฉพาะผู้ประกอบการ (Recruiter) หรือผู้ดูแลระบบเท่านั้นที่สร้างประกาศงานได้ (403 Forbidden)'
+    });
+  }
+
   const {
     company_name,
     title,
@@ -281,6 +291,33 @@ function createJob(req, res) {
     });
   }
 
+  const parsedMinSalary = min_salary !== undefined && min_salary !== '' ? Number(min_salary) : 50000;
+  const parsedMaxSalary = max_salary !== undefined && max_salary !== '' ? Number(max_salary) : 80000;
+  const parsedExp = experience_years_requirement !== undefined && experience_years_requirement !== ''
+    ? Number(experience_years_requirement)
+    : 0;
+
+  if (!Number.isFinite(parsedMinSalary) || parsedMinSalary < 0 || !Number.isFinite(parsedMaxSalary) || parsedMaxSalary < 0) {
+    return res.status(400).json({
+      success: false,
+      message: 'เงินเดือนต้องเป็นตัวเลขที่ไม่ติดลบ'
+    });
+  }
+
+  if (parsedMinSalary > parsedMaxSalary) {
+    return res.status(400).json({
+      success: false,
+      message: 'เงินเดือนต่ำสุดต้องไม่มากกว่าเงินเดือนสูงสุด'
+    });
+  }
+
+  if (!Number.isFinite(parsedExp) || parsedExp < 0 || parsedExp > 60) {
+    return res.status(400).json({
+      success: false,
+      message: 'ประสบการณ์ที่ต้องการต้องอยู่ระหว่าง 0 ถึง 60 ปี'
+    });
+  }
+
   const parsedTags = Array.isArray(tags) ? tags.map(t => {
     const valid = validateTagWeight(t.weight);
     return {
@@ -289,14 +326,12 @@ function createJob(req, res) {
     };
   }).filter(t => !isNaN(t.tag_id)) : [];
 
-  const authUser = getAuthenticatedUser(req);
-
   const newJob = db.createJob({
     title: title.trim(),
     company_name: company_name.trim(),
-    experience_years_requirement: Number(experience_years_requirement) || 0,
-    min_salary: Number(min_salary) || 50000,
-    max_salary: Number(max_salary) || 80000,
+    experience_years_requirement: Math.round(parsedExp),
+    min_salary: Math.round(parsedMinSalary),
+    max_salary: Math.round(parsedMaxSalary),
     work_style: work_style || 'hybrid',
     employment_type: employment_type || 'full-time',
     application_deadline: application_deadline || undefined,

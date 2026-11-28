@@ -64,9 +64,13 @@ export function useDashboardData({ effectiveRole, activePersonaId, showToast }) 
           id: activePersonaId,
         }),
       ]);
-      setCards(feedRes?.data || []);
+      const interactions = interactionsRes?.data || [];
+      const interactedIds = new Set(
+        interactions.map((item) => (effectiveRole === 'candidate' ? item.job_id : item.candidate_id))
+      );
+      setCards((feedRes?.data || []).filter((c) => !interactedIds.has(c.card_id)));
       setMatches(matchesRes?.data || []);
-      setHistoryItems(interactionsRes?.data || []);
+      setHistoryItems(interactions);
     } catch (err) {
       setFeedError(err?.response?.data?.message || 'ไม่สามารถโหลดข้อมูล Feed ได้');
     } finally {

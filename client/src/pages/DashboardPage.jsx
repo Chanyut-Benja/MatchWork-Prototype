@@ -243,6 +243,9 @@ export default function DashboardPage() {
           onBack={navigateToDashboard}
           onCreated={(result) => {
             if (result?.data?.job_id) {
+              if (isAdmin) {
+                setPreviewRole('recruiter');
+              }
               setActivePersonaId(result.data.job_id);
             }
             loadDashboardData();

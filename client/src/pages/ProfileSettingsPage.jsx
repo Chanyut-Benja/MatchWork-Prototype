@@ -166,11 +166,13 @@ export default function ProfileSettingsPage({
   const [expReq, setExpReq] = useState(2);
   const [jobDescription, setJobDescription] = useState('');
 
-  // Account Settings state (Notifications)
+  // Account Settings state (Notifications & Security)
   const [notificationPrefs, setNotificationPrefs] = useState({
     channels: { email: true, push: true, in_app: true },
     events: { new_matching_job: true, new_match: true, hr_reply: true },
   });
+  const [twoFactor, setTwoFactor] = useState({ enabled: false, method: 'authenticator', setup_code: '' });
+  const [devices, setDevices] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -191,6 +193,22 @@ export default function ProfileSettingsPage({
           const acc = accountRes.data;
           if (acc.notification_preferences) {
             setNotificationPrefs(acc.notification_preferences);
+          }
+          if (acc.two_factor) {
+            setTwoFactor({
+              enabled: Boolean(acc.two_factor.two_factor_enabled ?? acc.two_factor.enabled),
+              method: acc.two_factor.two_factor_method || acc.two_factor.method || 'authenticator',
+              setup_code: acc.two_factor.setup_code || '',
+            });
+          } else if (acc.two_factor_enabled !== undefined) {
+            setTwoFactor({
+              enabled: Boolean(acc.two_factor_enabled),
+              method: acc.two_factor_method || 'authenticator',
+              setup_code: acc.setup_code || '',
+            });
+          }
+          if (Array.isArray(acc.devices)) {
+            setDevices(acc.devices);
           }
         }
 
@@ -409,6 +427,78 @@ export default function ProfileSettingsPage({
     }
   };
 
+  const handleToggleTwoFactor = async (nextEnabled) => {
+    try {
+      const res = await settingsApi.updateTwoFactor({ enabled: nextEnabled });
+      if (res?.data) {
+        setTwoFactor({
+          enabled: Boolean(res.data.two_factor_enabled ?? res.data.enabled ?? nextEnabled),
+          method: res.data.two_factor_method || res.data.method || 'authenticator',
+          setup_code: res.data.setup_code || '',
+        });
+      } else {
+        setTwoFactor((prev) => ({ ...prev, enabled: nextEnabled }));
+      }
+      onNotify?.(
+        t('อัปเดต 2FA สำเร็จ', '2FA Updated'),
+        nextEnabled
+          ? t('เปิดใช้งานการยืนยันตัวตน 2 ขั้นตอนแล้ว', 'Two-factor authentication enabled')
+          : t('ปิดใช้งานการยืนยันตัวตน 2 ขั้นตอนแล้ว', 'Two-factor authentication disabled'),
+        'success'
+      );
+    } catch (err) {
+      onNotify?.(
+        t('เกิดข้อผิดพลาด', 'Error'),
+        err?.response?.data?.message || t('ไม่สามารถอัปเดต 2FA ได้', 'Failed to update 2FA'),
+        'error'
+      );
+    }
+  };
+
+  const handleRevokeDevice = async (deviceId) => {
+    try {
+      const res = await settingsApi.revokeDevice(deviceId);
+      if (Array.isArray(res?.data)) {
+        setDevices(res.data);
+      } else {
+        setDevices((prev) => prev.filter((d) => d.id !== deviceId));
+      }
+      onNotify?.(
+        t('ยกเลิกอุปกรณ์แล้ว', 'Device Revoked'),
+        t('ออกจากระบบบนอุปกรณ์ที่เลือกเรียบร้อย', 'Selected device session revoked'),
+        'info'
+      );
+    } catch (err) {
+      onNotify?.(
+        t('เกิดข้อผิดพลาด', 'Error'),
+        err?.response?.data?.message || t('ไม่สามารถยกเลิกอุปกรณ์ได้', 'Failed to revoke device'),
+        'error'
+      );
+    }
+  };
+
+  const handleRevokeOtherDevices = async () => {
+    try {
+      const res = await settingsApi.revokeOtherDevices();
+      if (Array.isArray(res?.data)) {
+        setDevices(res.data);
+      } else {
+        setDevices((prev) => prev.filter((d) => d.is_current));
+      }
+      onNotify?.(
+        t('ยกเลิกอุปกรณ์อื่นทั้งหมดแล้ว', 'Other Devices Revoked'),
+        t('ออกจากระบบบนอุปกรณ์อื่นเรียบร้อยแล้ว', 'Signed out from all other devices'),
+        'info'
+      );
+    } catch (err) {
+      onNotify?.(
+        t('เกิดข้อผิดพลาด', 'Error'),
+        err?.response?.data?.message || t('ไม่สามารถยกเลิกอุปกรณ์อื่นได้', 'Failed to revoke other devices'),
+        'error'
+      );
+    }
+  };
+
   const handlePersistAppearance = async (payload) => {
     try {
       await settingsApi.updateAppearance(payload);
@@ -514,14 +604,14 @@ export default function ProfileSettingsPage({
                     onClick={() => onNavigateSection(section.key)}
                     className={`flex items-center gap-3 p-3 rounded-lg text-left transition-all cursor-pointer shrink-0 lg:shrink lg:w-full ${
                       isActive
-                        ? 'bg-[#111111] dark:bg-white text-white dark:text-[#111111]'
+                        ? 'bg-[#111111] dark:bg-neutral-800 text-white dark:text-white dark:ring-1 dark:ring-neutral-600'
                         : 'hover:bg-neutral-50 dark:hover:bg-neutral-900 text-neutral-700 dark:text-neutral-300'
                     }`}
                   >
                     <div
                       className={`w-8 h-8 rounded-md flex items-center justify-center shrink-0 border ${
                         isActive
-                          ? 'border-white/20 dark:border-neutral-300 bg-white/10 dark:bg-neutral-100'
+                          ? 'border-white/20 dark:border-neutral-600 bg-white/10 dark:bg-neutral-700'
                           : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-neutral-500'
                       }`}
                     >
@@ -532,7 +622,7 @@ export default function ProfileSettingsPage({
                         <span
                           className={`font-mono-num text-[10px] ${
                             isActive
-                              ? 'text-neutral-300 dark:text-neutral-500'
+                              ? 'text-neutral-300 dark:text-neutral-400'
                               : 'text-neutral-400'
                           }`}
                         >
@@ -545,7 +635,7 @@ export default function ProfileSettingsPage({
                       <p
                         className={`text-[11px] truncate hidden lg:block ${
                           isActive
-                            ? 'text-neutral-300 dark:text-neutral-600'
+                            ? 'text-neutral-300 dark:text-neutral-400'
                             : 'text-neutral-400 dark:text-neutral-500'
                         }`}
                       >
@@ -706,7 +796,14 @@ export default function ProfileSettingsPage({
                     )}
 
                     {resolvedSection === 'security' && (
-                      <SecuritySettingsSection onChangePassword={handleChangePassword} />
+                      <SecuritySettingsSection
+                        onChangePassword={handleChangePassword}
+                        twoFactor={twoFactor}
+                        devices={devices}
+                        onToggleTwoFactor={handleToggleTwoFactor}
+                        onRevokeDevice={handleRevokeDevice}
+                        onRevokeOtherDevices={handleRevokeOtherDevices}
+                      />
                     )}
 
                     {resolvedSection === 'appearance' && (

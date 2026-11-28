@@ -115,6 +115,11 @@ export default function JobPostPage({ user, onBack, onCreated, onNotify }) {
     e.preventDefault();
     setError('');
 
+    if (stepIndex < STEPS.length - 1) {
+      setStepIndex((i) => i + 1);
+      return;
+    }
+
     if (!companyName.trim() || !jobTitle.trim()) {
       setStepIndex(0);
       setError('กรุณากรอกชื่อบริษัทและชื่อตำแหน่งงานที่เปิดรับ');
@@ -344,6 +349,7 @@ export default function JobPostPage({ user, onBack, onCreated, onNotify }) {
             <div className="flex items-center gap-2.5">
               {stepIndex < STEPS.length - 1 ? (
                 <button
+                  key="next-step-btn"
                   type="button"
                   onClick={() => setStepIndex((i) => i + 1)}
                   className="px-4 py-2 rounded-md bg-[#111111] dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-[#111111] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
@@ -353,6 +359,7 @@ export default function JobPostPage({ user, onBack, onCreated, onNotify }) {
                 </button>
               ) : (
                 <button
+                  key="submit-job-btn"
                   type="submit"
                   disabled={isSubmitting}
                   className="px-5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"

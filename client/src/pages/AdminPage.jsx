@@ -292,7 +292,7 @@ export default function AdminPage({
                       onClick={() => onNavigateSection?.(page.key)}
                       className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors cursor-pointer shrink-0 lg:shrink ${
                         active
-                          ? 'bg-[#111111] dark:bg-white text-white dark:text-[#111111]'
+                          ? 'bg-[#111111] dark:bg-neutral-800 text-white dark:text-white dark:ring-1 dark:ring-neutral-600'
                           : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-900'
                       }`}
                     >
@@ -302,7 +302,7 @@ export default function AdminPage({
                         <p
                           className={`text-[10px] truncate hidden lg:block ${
                             active
-                              ? 'text-neutral-300 dark:text-neutral-600'
+                              ? 'text-neutral-300 dark:text-neutral-400'
                               : 'text-neutral-400 dark:text-neutral-500'
                           }`}
                         >
