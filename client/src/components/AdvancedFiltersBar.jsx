@@ -76,7 +76,7 @@ export default function AdvancedFiltersBar({
       </div>
 
       {isOpen && (
-        <div className="mt-2.5 p-4 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416] shadow-sm space-y-3.5 text-xs">
+        <div className="mt-2.5 p-4 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416] shadow-sm space-y-3.5 text-xs animate-editorial-in">
           {/* Salary Range */}
           <div className="grid grid-cols-2 gap-2.5">
             <div>

@@ -447,11 +447,11 @@ export default function MatchSidebar({ isDrawerOpen, onCloseDrawer, ...props }) 
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/40 flex justify-end"
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex justify-end"
       onClick={onCloseDrawer}
     >
       <div
-        className="w-full max-w-xs sm:max-w-[360px] h-full bg-white dark:bg-[#141416] border-l border-neutral-200 dark:border-neutral-800 shadow-lg"
+        className="w-full max-w-xs sm:max-w-[360px] h-full bg-white dark:bg-[#141416] border-l border-neutral-200 dark:border-neutral-800 shadow-lg animate-drawer-in"
         onClick={(e) => e.stopPropagation()}
       >
         <MatchSidebarContent {...props} showCloseButton={true} onClose={onCloseDrawer} />

@@ -11,17 +11,18 @@ import {
   Terminal,
   UserCheck,
 } from 'lucide-react';
-import AdminDashboard from '../components/AdminDashboard';
 import AdvancedFiltersBar from '../components/AdvancedFiltersBar';
 import ChatWindow from '../components/ChatWindow';
 import MatchSidebar from '../components/MatchSidebar';
 import QuickAccountSwitcher from '../components/QuickAccountSwitcher';
 import SwipeDeck from '../components/SwipeDeck';
+import AdminPage from './AdminPage';
 import JobPostPage from './JobPostPage';
 import ProfileSettingsPage from './ProfileSettingsPage';
 import BrandMark from '../components/ui/BrandMark';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import Toast from '../components/ui/Toast';
+import Tooltip from '../components/ui/Tooltip';
 import { useAuth } from '../context/AuthContext';
 import { useDashboardData } from '../hooks/useDashboardData';
 
@@ -29,6 +30,12 @@ function parseSettingsPath(pathname) {
   if (!pathname.startsWith('/settings')) return null;
   const parts = pathname.split('/').filter(Boolean);
   return parts[1] || '';
+}
+
+function parseAdminPath(pathname) {
+  if (!pathname.startsWith('/admin')) return null;
+  const parts = pathname.split('/').filter(Boolean);
+  return parts[1] || 'overview';
 }
 
 export default function DashboardPage() {
@@ -52,17 +59,21 @@ export default function DashboardPage() {
   const [isJobPostPage, setIsJobPostPage] = useState(
     () => window.location.pathname === '/jobs/new'
   );
-  const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
+  const [adminSection, setAdminSection] = useState(() =>
+    parseAdminPath(window.location.pathname)
+  );
   const [activeChatMatch, setActiveChatMatch] = useState(null);
   const [toast, setToast] = useState(null);
 
   const effectiveRole = isAdmin ? previewRole : role === 'recruiter' ? 'recruiter' : 'candidate';
   const isSettingsPage = settingsSection !== null;
+  const isAdminPage = adminSection !== null;
 
   useEffect(() => {
     const onPopState = () => {
       setSettingsSection(parseSettingsPath(window.location.pathname));
       setIsJobPostPage(window.location.pathname === '/jobs/new');
+      setAdminSection(parseAdminPath(window.location.pathname));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -77,6 +88,7 @@ export default function DashboardPage() {
         window.history.pushState({}, '', targetPath);
       }
       setIsJobPostPage(false);
+      setAdminSection(null);
       setSettingsSection(target);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
@@ -88,7 +100,20 @@ export default function DashboardPage() {
       window.history.pushState({}, '', '/jobs/new');
     }
     setSettingsSection(null);
+    setAdminSection(null);
     setIsJobPostPage(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const navigateToAdmin = useCallback((section = 'overview') => {
+    const target = section || 'overview';
+    const targetPath = `/admin/${target}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setSettingsSection(null);
+    setIsJobPostPage(false);
+    setAdminSection(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -98,6 +123,7 @@ export default function DashboardPage() {
     }
     setSettingsSection(null);
     setIsJobPostPage(false);
+    setAdminSection(null);
   }, []);
 
   const showToast = useCallback((title, message, type = 'info') => {
@@ -155,7 +181,7 @@ export default function DashboardPage() {
         isSwitcherOpen ||
         isSettingsPage ||
         isJobPostPage ||
-        isAdminModalOpen ||
+        isAdminPage ||
         activeChatMatch
       ) {
         return;
@@ -186,13 +212,28 @@ export default function DashboardPage() {
     isSwitcherOpen,
     isSettingsPage,
     isJobPostPage,
-    isAdminModalOpen,
+    isAdminPage,
     activeChatMatch,
   ]);
 
   const personaOptions = useMemo(() => {
     return effectiveRole === 'candidate' ? personas.candidates || [] : personas.jobs || [];
   }, [effectiveRole, personas]);
+
+  if (isAdminPage) {
+    return (
+      <>
+        <AdminPage
+          activeSection={adminSection}
+          onNavigateSection={navigateToAdmin}
+          onBack={navigateToDashboard}
+          onDataChanged={loadDashboardData}
+          onNotify={showToast}
+        />
+        <Toast toast={toast} onDismiss={() => setToast(null)} />
+      </>
+    );
+  }
 
   if (isJobPostPage) {
     return (
@@ -248,92 +289,113 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] dark:bg-[#0B0B0C] text-[#111111] dark:text-neutral-100 flex flex-col overflow-x-hidden">
+    <div className="min-h-screen bg-[#FAFAFA] dark:bg-[#0B0B0C] text-[#111111] dark:text-neutral-100 flex flex-col overflow-x-clip">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 h-14 bg-white dark:bg-[#141416] border-b border-neutral-200 dark:border-neutral-800">
+      <header className="fixed top-0 inset-x-0 z-30 h-14 bg-white/85 dark:bg-[#141416]/85 backdrop-blur-md border-b border-neutral-200/80 dark:border-neutral-800/80 animate-toolbar-in">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-3">
           {/* Left: Brand + Role */}
           <div className="flex items-center gap-3 min-w-0">
             <BrandMark size="sm" />
             <span className="hidden sm:inline-block h-4 w-px bg-neutral-200 dark:bg-neutral-800" />
-            <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 font-mono-num text-[11px] font-medium text-neutral-700 dark:text-neutral-300">
+            <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full border border-neutral-200/80 dark:border-neutral-800 bg-neutral-100/70 dark:bg-neutral-900/70 font-mono-num text-[11px] font-medium text-neutral-700 dark:text-neutral-300">
               {roleDisplay}
             </span>
           </div>
 
           {/* Center: Admin View Toggle */}
           {isAdmin && (
-            <div className="hidden md:flex items-center border border-neutral-200 dark:border-neutral-800 rounded-md p-0.5 bg-neutral-50 dark:bg-neutral-900">
-              <button
-                type="button"
-                onClick={() => handleAdminPreviewChange('candidate')}
-                className={`px-2.5 py-1 rounded text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  effectiveRole === 'candidate'
-                    ? 'bg-white dark:bg-[#141416] text-[#111111] dark:text-white border border-neutral-200 dark:border-neutral-700'
-                    : 'text-neutral-500 dark:text-neutral-400 hover:text-[#111111] dark:hover:text-white'
-                }`}
-              >
-                <UserCheck className="w-3.5 h-3.5" />
-                มุมมองผู้หางาน
-              </button>
-              <button
-                type="button"
-                onClick={() => handleAdminPreviewChange('recruiter')}
-                className={`px-2.5 py-1 rounded text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  effectiveRole === 'recruiter'
-                    ? 'bg-white dark:bg-[#141416] text-[#111111] dark:text-white border border-neutral-200 dark:border-neutral-700'
-                    : 'text-neutral-500 dark:text-neutral-400 hover:text-[#111111] dark:hover:text-white'
-                }`}
-              >
-                <Building2 className="w-3.5 h-3.5" />
-                มุมมองบริษัท
-              </button>
+            <div className="hidden md:flex items-center border border-neutral-200/80 dark:border-neutral-800 rounded-xl p-1 bg-neutral-100/70 dark:bg-neutral-900/70 gap-0.5">
+              <Tooltip label="สลับเป็นมุมมองผู้หางาน" side="bottom">
+                <button
+                  type="button"
+                  onClick={() => handleAdminPreviewChange('candidate')}
+                  className={`px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                    effectiveRole === 'candidate'
+                      ? 'bg-white dark:bg-[#141416] text-[#111111] dark:text-white shadow-xs border border-neutral-200/80 dark:border-neutral-700'
+                      : 'text-neutral-500 dark:text-neutral-400 hover:text-[#111111] dark:hover:text-white'
+                  }`}
+                >
+                  <UserCheck className="w-3.5 h-3.5" />
+                  <span>ผู้หางาน</span>
+                </button>
+              </Tooltip>
+              <Tooltip label="สลับเป็นมุมมองบริษัท" side="bottom">
+                <button
+                  type="button"
+                  onClick={() => handleAdminPreviewChange('recruiter')}
+                  className={`px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                    effectiveRole === 'recruiter'
+                      ? 'bg-white dark:bg-[#141416] text-[#111111] dark:text-white shadow-xs border border-neutral-200/80 dark:border-neutral-700'
+                      : 'text-neutral-500 dark:text-neutral-400 hover:text-[#111111] dark:hover:text-white'
+                  }`}
+                >
+                  <Building2 className="w-3.5 h-3.5" />
+                  <span>บริษัท</span>
+                </button>
+              </Tooltip>
             </div>
           )}
 
-          {/* Right: Actions */}
-          <div className="flex items-center gap-2">
+          {/* Right: Modern App Feature Toolbar */}
+          <div className="flex items-center gap-1 p-1 rounded-xl border border-neutral-200/80 dark:border-neutral-800 bg-neutral-100/70 dark:bg-neutral-900/70">
+            {/* Workspace & Role Features */}
             {effectiveRole === 'recruiter' && (
-              <button
-                type="button"
-                onClick={navigateToJobPost}
-                className="px-2.5 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416] hover:border-[#111111] dark:hover:border-neutral-600 text-xs font-medium text-[#111111] dark:text-neutral-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <PlusCircle className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">ประกาศงานใหม่</span>
-              </button>
+              <Tooltip label="ประกาศงานใหม่" side="bottom" align="center">
+                <button
+                  type="button"
+                  onClick={navigateToJobPost}
+                  aria-label="ประกาศงานใหม่"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-700 dark:text-neutral-200 hover:text-[#111111] dark:hover:text-white hover:bg-white dark:hover:bg-neutral-800 hover:shadow-xs transition-all cursor-pointer"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                </button>
+              </Tooltip>
             )}
 
             {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setIsAdminModalOpen(true)}
-                className="px-2.5 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416] hover:border-[#111111] dark:hover:border-neutral-600 text-xs font-medium text-[#111111] dark:text-neutral-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                <span className="hidden sm:inline">จัดการระบบ</span>
-              </button>
+              <Tooltip label="จัดการระบบ (Admin)" side="bottom" align="center">
+                <button
+                  type="button"
+                  onClick={() => navigateToAdmin('overview')}
+                  aria-label="จัดการระบบ (Admin)"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-emerald-700 dark:text-emerald-400 hover:bg-white dark:hover:bg-neutral-800 hover:shadow-xs transition-all cursor-pointer"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                </button>
+              </Tooltip>
             )}
 
-            <button
-              type="button"
-              onClick={() => setIsDrawerOpen(true)}
-              className="lg:hidden px-2.5 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416] text-xs font-medium text-[#111111] dark:text-neutral-100 inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Heart className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-              <span className="font-mono-num">{matches.length}</span>
-            </button>
-
-            <div className="relative">
+            <Tooltip label={`รายการจับคู่ (${matches.length})`} side="bottom" align="center" className="lg:hidden">
               <button
                 type="button"
-                onClick={() => setIsSwitcherOpen((prev) => !prev)}
-                className="px-2.5 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 hover:bg-white dark:hover:bg-[#141416] text-xs font-medium text-neutral-700 dark:text-neutral-200 inline-flex items-center gap-1.5 cursor-pointer"
-                title="สลับบัญชีทดสอบ (Demo)"
+                onClick={() => setIsDrawerOpen(true)}
+                aria-label={`รายการจับคู่ (${matches.length})`}
+                className="relative w-8 h-8 rounded-lg flex items-center justify-center text-neutral-700 dark:text-neutral-200 hover:bg-white dark:hover:bg-neutral-800 hover:shadow-xs transition-all cursor-pointer"
               >
-                <Terminal className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400" />
-                <span className="hidden md:inline">Demo</span>
+                <Heart className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                {matches.length > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-emerald-600 text-white font-mono-num text-[9px] font-semibold flex items-center justify-center">
+                    {matches.length}
+                  </span>
+                )}
               </button>
+            </Tooltip>
+
+            <div className="relative">
+              <Tooltip label="สลับบัญชีทดสอบ (Demo)" side="bottom" align="center">
+                <button
+                  type="button"
+                  onClick={() => setIsSwitcherOpen((prev) => !prev)}
+                  aria-label="สลับบัญชีทดสอบ (Demo)"
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
+                    isSwitcherOpen
+                      ? 'bg-white dark:bg-neutral-800 text-[#111111] dark:text-white shadow-xs'
+                      : 'text-neutral-600 dark:text-neutral-300 hover:text-[#111111] dark:hover:text-white hover:bg-white dark:hover:bg-neutral-800 hover:shadow-xs'
+                  }`}
+                >
+                  <Terminal className="w-4 h-4" />
+                </button>
+              </Tooltip>
 
               {isSwitcherOpen && (
                 <>
@@ -341,7 +403,7 @@ export default function DashboardPage() {
                     className="fixed inset-0 z-40"
                     onClick={() => setIsSwitcherOpen(false)}
                   />
-                  <div className="absolute right-0 mt-2 z-50">
+                  <div className="absolute right-0 mt-2.5 z-50">
                     <QuickAccountSwitcher
                       variant="compact"
                       onSwitched={() => setIsSwitcherOpen(false)}
@@ -351,34 +413,38 @@ export default function DashboardPage() {
               )}
             </div>
 
-            <ThemeToggle />
+            <span className="h-4 w-px bg-neutral-200 dark:bg-neutral-800 mx-0.5" aria-hidden="true" />
 
-            <button
-              type="button"
-              onClick={() => navigateToSettings(effectiveRole === 'candidate' ? 'profile' : 'notifications')}
-              className="px-2.5 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416] hover:border-[#111111] dark:hover:border-neutral-600 text-xs font-medium text-[#111111] dark:text-neutral-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-              title="ตั้งค่าและบัญชีผู้ใช้"
-              aria-label="ตั้งค่าและบัญชีผู้ใช้"
-            >
-              <Settings className="w-4 h-4" />
-              <span className="hidden sm:inline">ตั้งค่า</span>
-            </button>
+            {/* System & Account Utilities */}
+            <ThemeToggle align="end" />
 
-            <button
-              type="button"
-              onClick={logout}
-              className="p-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416] hover:border-red-300 dark:hover:border-red-800 hover:text-red-700 dark:hover:text-red-400 text-neutral-600 dark:text-neutral-300 transition-colors cursor-pointer"
-              title="ออกจากระบบ"
-              aria-label="ออกจากระบบ"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            <Tooltip label="ตั้งค่าและบัญชีผู้ใช้" side="bottom" align="end">
+              <button
+                type="button"
+                onClick={() => navigateToSettings(effectiveRole === 'candidate' ? 'profile' : 'notifications')}
+                aria-label="ตั้งค่าและบัญชีผู้ใช้"
+                className="group w-8 h-8 rounded-lg flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:text-[#111111] dark:hover:text-white hover:bg-white dark:hover:bg-neutral-800 hover:shadow-xs active:scale-95 transition-all cursor-pointer"
+              >
+                <Settings className="w-4 h-4 transition-transform duration-300 group-hover:rotate-45" />
+              </button>
+            </Tooltip>
+
+            <Tooltip label="ออกจากระบบ" side="bottom" align="end">
+              <button
+                type="button"
+                onClick={logout}
+                aria-label="ออกจากระบบ"
+                className="group w-8 h-8 rounded-lg flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 active:scale-95 transition-all cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </button>
+            </Tooltip>
           </div>
         </div>
       </header>
 
       {/* Main Workspace */}
-      <div className="flex-1 flex max-w-[1440px] w-full mx-auto">
+      <div className="flex-1 flex max-w-[1440px] w-full mx-auto pt-14">
         <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8 flex flex-col">
           {/* Context Strip */}
           <div className="max-w-[480px] w-full mx-auto mb-5 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800">
@@ -467,10 +533,10 @@ export default function DashboardPage() {
           onClick={() => setMatchCelebration(null)}
         >
           <div
-            className="bg-white dark:bg-[#141416] border border-neutral-200 dark:border-neutral-800 rounded-lg max-w-sm w-full p-6 text-center shadow-lg animate-editorial-in"
+            className="bg-white dark:bg-[#141416] border border-neutral-200 dark:border-neutral-800 rounded-lg max-w-sm w-full p-6 text-center shadow-lg animate-modal-pop"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-11 h-11 rounded-md border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4">
+            <div className="w-11 h-11 rounded-md border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4 animate-float-gentle">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <p className="font-mono-num text-[11px] uppercase tracking-widest text-emerald-700 dark:text-emerald-400 font-medium">
@@ -505,14 +571,6 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {isAdmin && (
-        <AdminDashboard
-          isOpen={isAdminModalOpen}
-          onClose={() => setIsAdminModalOpen(false)}
-          onDataChanged={loadDashboardData}
-        />
-      )}
-
       <ChatWindow
         isOpen={Boolean(activeChatMatch)}
         onClose={() => setActiveChatMatch(null)}
@@ -524,27 +582,23 @@ export default function DashboardPage() {
       <Toast toast={toast} onDismiss={() => setToast(null)} />
 
       {/* Floating Matches Button (Bottom-Right) */}
-      <div className="fixed bottom-6 right-6 z-40 group">
-        <div
-          role="tooltip"
-          className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute bottom-full right-0 mb-2.5 whitespace-nowrap px-3 py-1.5 rounded-md bg-[#111111] dark:bg-white text-white dark:text-[#111111] text-xs font-medium shadow-md"
-        >
-          แสดงรายการจับคู่ (Matches)
-        </div>
-        <button
-          type="button"
-          onClick={() => setIsDrawerOpen(true)}
-          aria-label="แสดงรายการจับคู่ (Matches)"
-          title="แสดงรายการจับคู่ (Matches)"
-          className="relative w-12 h-12 rounded-full bg-[#111111] dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-[#111111] shadow-lg hover:scale-105 active:scale-95 transition-all flex items-center justify-center cursor-pointer border border-neutral-800 dark:border-neutral-200"
-        >
-          <Heart className="w-5 h-5 text-emerald-400 dark:text-emerald-600" />
-          {matches.length > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-emerald-600 text-white font-mono-num text-[11px] font-semibold flex items-center justify-center border-2 border-[#FAFAFA] dark:border-[#0B0B0C]">
-              {matches.length}
-            </span>
-          )}
-        </button>
+      <div className="fixed bottom-6 right-6 z-40">
+        <Tooltip label="แสดงรายการจับคู่ (Matches)" side="top" align="end">
+          <button
+            type="button"
+            onClick={() => setIsDrawerOpen(true)}
+            aria-label="แสดงรายการจับคู่ (Matches)"
+            className="group relative w-12 h-12 rounded-full bg-[#111111] dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-[#111111] shadow-lg hover:-translate-y-0.5 hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center cursor-pointer border border-neutral-800 dark:border-neutral-200"
+          >
+            <Heart className="w-5 h-5 text-emerald-400 dark:text-emerald-600 transition-transform duration-200 group-hover:scale-110" />
+            {matches.length > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-emerald-600 text-white font-mono-num text-[11px] font-semibold flex items-center justify-center border-2 border-[#FAFAFA] dark:border-[#0B0B0C]">
+                <span className="absolute inset-0 rounded-full bg-emerald-500 animate-ping opacity-40" aria-hidden="true" />
+                <span className="relative">{matches.length}</span>
+              </span>
+            )}
+          </button>
+        </Tooltip>
       </div>
     </div>
   );
