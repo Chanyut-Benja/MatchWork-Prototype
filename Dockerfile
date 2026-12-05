@@ -24,7 +24,6 @@ RUN npm ci --omit=dev
 
 COPY server.js ./
 COPY src/ ./src/
-COPY public/ ./public/
 COPY --from=client-builder /app/client/dist ./client/dist
 
 EXPOSE 3000
