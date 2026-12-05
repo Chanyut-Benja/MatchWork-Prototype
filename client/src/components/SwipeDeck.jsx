@@ -127,7 +127,7 @@ export default function SwipeDeck({
               className="px-4 py-2 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416] hover:border-[#111111] dark:hover:border-neutral-500 text-[#111111] dark:text-neutral-100 text-xs font-medium inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              ย้อนกลับล่าสุด (Undo)
+              ย้อนกลับล่าสุด
             </button>
           )}
           <button
@@ -216,12 +216,12 @@ export default function SwipeDeck({
 
       {/* Editorial Action Bar */}
       <div className="w-full grid grid-cols-3 gap-2.5 mt-5">
-        <Tooltip label="ข้าม (Pass)" shortcut="←" side="top" className="w-full">
+        <Tooltip label="ข้าม" shortcut="←" side="top" className="w-full">
           <button
             type="button"
             disabled={isActing || Boolean(flyOut)}
             onClick={() => triggerSwipeWithAnimation('skip')}
-            aria-label="ข้าม (Pass)"
+            aria-label="ข้าม"
             className="group w-full py-2.5 px-3 rounded-lg bg-white dark:bg-[#141416] border border-neutral-200 dark:border-neutral-800 hover:border-red-300 dark:hover:border-red-800 hover:bg-red-50/40 dark:hover:bg-red-950/30 text-neutral-700 dark:text-neutral-200 hover:text-red-700 dark:hover:text-red-400 text-xs font-medium flex items-center justify-center gap-2 hover:-translate-y-0.5 active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:hover:translate-y-0"
           >
             <X className="w-4 h-4 transition-transform duration-150 group-hover:scale-110" />
@@ -229,12 +229,12 @@ export default function SwipeDeck({
           </button>
         </Tooltip>
 
-        <Tooltip label="บันทึกไว้ดูภายหลัง (Save)" shortcut="↑" side="top" className="w-full">
+        <Tooltip label="บันทึกไว้ดูภายหลัง" shortcut="↑" side="top" className="w-full">
           <button
             type="button"
             disabled={isActing || Boolean(flyOut)}
             onClick={() => triggerSwipeWithAnimation('save')}
-            aria-label="บันทึกไว้ดูภายหลัง (Save)"
+            aria-label="บันทึกไว้ดูภายหลัง"
             className="group w-full py-2.5 px-3 rounded-lg bg-white dark:bg-[#141416] border border-neutral-200 dark:border-neutral-800 hover:border-amber-300 dark:hover:border-amber-800 hover:bg-amber-50/40 dark:hover:bg-amber-950/30 text-neutral-700 dark:text-neutral-200 hover:text-amber-700 dark:hover:text-amber-400 text-xs font-medium flex items-center justify-center gap-2 hover:-translate-y-0.5 active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:hover:translate-y-0"
           >
             <Bookmark className="w-4 h-4 transition-transform duration-150 group-hover:scale-110" />
@@ -242,12 +242,12 @@ export default function SwipeDeck({
           </button>
         </Tooltip>
 
-        <Tooltip label="สนใจ (Like)" shortcut="→" side="top" className="w-full">
+        <Tooltip label="สนใจ" shortcut="→" side="top" className="w-full">
           <button
             type="button"
             disabled={isActing || Boolean(flyOut)}
             onClick={() => triggerSwipeWithAnimation('express_interest')}
-            aria-label="สนใจ (Like)"
+            aria-label="สนใจ"
             className="group w-full py-2.5 px-3 rounded-lg bg-[#111111] dark:bg-white hover:bg-emerald-700 dark:hover:bg-emerald-500 text-white dark:text-[#111111] dark:hover:text-white text-xs font-medium flex items-center justify-center gap-2 hover:-translate-y-0.5 active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:hover:translate-y-0"
           >
             <Heart className="w-4 h-4 transition-transform duration-150 group-hover:scale-110" />

@@ -14,14 +14,9 @@ export default function BrandMark({ size = 'md', showWordmark = true }) {
         </svg>
       </div>
       {showWordmark && (
-        <div className="flex items-baseline gap-1.5">
-          <span className="font-semibold tracking-tight text-[#111111] dark:text-neutral-100 text-base">
-            MatchWork
-          </span>
-          <span className="font-mono-num text-[10px] uppercase tracking-widest text-neutral-400">
-            v2
-          </span>
-        </div>
+        <span className="font-semibold tracking-tight text-[#111111] dark:text-neutral-100 text-base">
+          MatchWork
+        </span>
       )}
     </div>
   );

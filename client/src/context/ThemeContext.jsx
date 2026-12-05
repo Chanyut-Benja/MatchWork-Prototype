@@ -34,6 +34,7 @@ export function ThemeProvider({ children }) {
   );
 }
 
+// oxlint-disable-next-line react/only-export-components
 export function useTheme() {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error('useTheme must be used inside ThemeProvider');

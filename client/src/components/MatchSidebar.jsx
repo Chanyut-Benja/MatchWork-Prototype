@@ -14,9 +14,8 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-
-const FALLBACK_AVATAR =
-  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&q=80';
+import EntityAvatar from './ui/EntityAvatar';
+import { IS_DEMO_ENABLED } from '../utils/env';
 
 const ACTION_BADGE = {
   skip: {
@@ -156,9 +155,7 @@ function MatchSidebarContent({
               const id = match.match_id || `${match.candidate_id}_${match.job_id}`;
               const title = isCandView ? match.job_title : match.candidate_name;
               const subtitle = isCandView ? match.company_name : match.candidate_title;
-              const avatar = isCandView
-                ? match.company_logo || FALLBACK_AVATAR
-                : match.candidate_avatar || FALLBACK_AVATAR;
+              const avatar = isCandView ? match.company_logo : match.candidate_avatar;
               const score = Math.round(match.compatibility_score || match.match_percentage || 0);
               const isConnecting = connectingId === id;
 
@@ -168,10 +165,11 @@ function MatchSidebarContent({
                   className="p-3.5 hover:bg-neutral-50/70 dark:hover:bg-neutral-900/40 transition-colors"
                 >
                   <div className="flex items-start gap-3">
-                    <img
+                    <EntityAvatar
                       src={avatar}
-                      alt={title}
-                      className="w-10 h-10 rounded-md object-cover border border-neutral-200 dark:border-neutral-800 shrink-0 bg-neutral-100 dark:bg-neutral-900"
+                      name={isCandView ? match.company_name || title : title}
+                      type={isCandView ? 'company' : 'person'}
+                      className="w-10 h-10"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
@@ -418,26 +416,28 @@ function MatchSidebarContent({
         )}
       </div>
 
-      <div className="p-3 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/50">
-        <button
-          type="button"
-          disabled={isSimulating}
-          onClick={onSimulateMatch}
-          className="w-full py-2 px-3 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416] hover:border-[#111111] dark:hover:border-neutral-500 text-neutral-700 dark:text-neutral-200 hover:text-[#111111] dark:hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
-        >
-          {isSimulating ? (
-            <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>กำลังจำลอง Mutual Match...</span>
-            </>
-          ) : (
-            <>
-              <Zap className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>จำลอง Mutual Match (Demo)</span>
-            </>
-          )}
-        </button>
-      </div>
+      {IS_DEMO_ENABLED && (
+        <div className="p-3 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/50">
+          <button
+            type="button"
+            disabled={isSimulating}
+            onClick={onSimulateMatch}
+            className="w-full py-2 px-3 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416] hover:border-[#111111] dark:hover:border-neutral-500 text-neutral-700 dark:text-neutral-200 hover:text-[#111111] dark:hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+          >
+            {isSimulating ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>กำลังจำลอง Mutual Match...</span>
+              </>
+            ) : (
+              <>
+                <Zap className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>จำลอง Mutual Match (Demo)</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

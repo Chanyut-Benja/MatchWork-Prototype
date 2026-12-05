@@ -63,8 +63,8 @@ export default function ProfileSettingsPage({
       {
         key: 'appearance',
         step: '06',
-        title: t('การแสดงผลและภาษา', 'Appearance & Language'),
-        subtitle: t('ไทย / EN และ Dark / Light', 'Language & Theme'),
+        title: t('การแสดงผล', 'Appearance'),
+        subtitle: t('โหมดสี Dark / Light', 'Dark / Light Theme'),
         icon: Monitor,
       },
     ];
@@ -176,10 +176,12 @@ export default function ProfileSettingsPage({
 
   useEffect(() => {
     let active = true;
-    setError('');
-    setIsLoading(true);
 
     async function loadData() {
+      await Promise.resolve();
+      if (!active) return;
+      setError('');
+      setIsLoading(true);
       try {
         const [tagsRes, accountRes] = await Promise.all([
           profileApi.getAllTags(),

@@ -50,7 +50,7 @@ export default function AdvancedFiltersBar({
           className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416] hover:border-[#111111] dark:hover:border-neutral-600 text-xs font-medium text-[#111111] dark:text-neutral-100 transition-colors cursor-pointer"
         >
           <SlidersHorizontal className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400" />
-          <span>ตัวกรองแบบละเอียด (Filters)</span>
+          <span>ตัวกรอง</span>
           {activeCount > 0 && (
             <span className="px-1.5 py-0.2 rounded-full bg-emerald-600 text-white font-mono-num text-[10px] font-semibold">
               {activeCount}
@@ -112,7 +112,7 @@ export default function AdvancedFiltersBar({
           {/* Work Style */}
           <div>
             <label className="block text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1.5">
-              รูปแบบงาน (Work Style)
+              รูปแบบงาน
             </label>
             <div className="grid grid-cols-4 gap-1.5">
               {WORK_STYLE_OPTIONS.map((opt) => (
@@ -136,7 +136,7 @@ export default function AdvancedFiltersBar({
           <div className="grid grid-cols-2 gap-2.5">
             <div>
               <label className="block text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">
-                สถานที่ (Location)
+                สถานที่
               </label>
               <input
                 type="text"

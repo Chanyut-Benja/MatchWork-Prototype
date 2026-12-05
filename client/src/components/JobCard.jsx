@@ -1,7 +1,5 @@
 import { Briefcase, CalendarClock, Check, Clock, DollarSign, MapPin, UserCheck } from 'lucide-react';
-
-const FALLBACK_AVATAR =
-  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&q=80';
+import EntityAvatar from './ui/EntityAvatar';
 
 function getScoreTone(score) {
   if (score >= 80) {
@@ -52,21 +50,21 @@ export default function JobCard({
         <>
           <div
             style={{ opacity: likeOpacity }}
-            className="pointer-events-none absolute top-5 left-5 z-20 px-3 py-1 rounded border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 font-mono-num font-semibold text-sm tracking-widest -rotate-6 bg-white/95 dark:bg-[#141416]/95"
+            className="pointer-events-none absolute top-5 left-5 z-20 px-3 py-1 rounded border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 font-semibold text-sm tracking-wide -rotate-6 bg-white/95 dark:bg-[#141416]/95"
           >
-            สนใจ · LIKE
+            สนใจ
           </div>
           <div
             style={{ opacity: passOpacity }}
-            className="pointer-events-none absolute top-5 right-5 z-20 px-3 py-1 rounded border-2 border-red-600 text-red-600 dark:text-red-400 font-mono-num font-semibold text-sm tracking-widest rotate-6 bg-white/95 dark:bg-[#141416]/95"
+            className="pointer-events-none absolute top-5 right-5 z-20 px-3 py-1 rounded border-2 border-red-600 text-red-600 dark:text-red-400 font-semibold text-sm tracking-wide rotate-6 bg-white/95 dark:bg-[#141416]/95"
           >
-            ข้าม · PASS
+            ข้าม
           </div>
           <div
             style={{ opacity: saveOpacity }}
-            className="pointer-events-none absolute bottom-20 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded border-2 border-amber-600 text-amber-700 dark:text-amber-400 font-mono-num font-semibold text-sm tracking-widest bg-white/95 dark:bg-[#141416]/95"
+            className="pointer-events-none absolute bottom-20 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded border-2 border-amber-600 text-amber-700 dark:text-amber-400 font-semibold text-sm tracking-wide bg-white/95 dark:bg-[#141416]/95"
           >
-            บันทึก · SAVE
+            บันทึก
           </div>
         </>
       )}
@@ -99,11 +97,13 @@ export default function JobCard({
       {/* Main Content */}
       <div className="p-5 sm:p-6 space-y-5">
         <div className="flex items-start gap-3.5">
-          <img
-            src={card.company_logo || card.avatar || FALLBACK_AVATAR}
-            alt={card.title}
+          <EntityAvatar
+            src={card.company_logo || card.avatar}
+            name={isJob ? card.company_name || card.title : card.full_name || card.name}
+            type={isJob ? 'company' : 'person'}
             draggable={false}
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-md object-cover border border-neutral-200 dark:border-neutral-800 shrink-0 bg-neutral-100 dark:bg-neutral-900"
+            className="w-12 h-12 sm:w-14 sm:h-14"
+            textSize="text-sm"
           />
           <div className="min-w-0 flex-1">
             <h2 className="text-lg sm:text-xl font-semibold text-[#111111] dark:text-white leading-snug truncate">
@@ -181,8 +181,8 @@ export default function JobCard({
         {/* Weighted Skill Tags */}
         <div className="pt-1">
           <div className="flex items-center justify-between mb-2.5">
-            <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
-              ทักษะและค่าน้ำหนัก (Tag Weights)
+            <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+              ทักษะและค่าน้ำหนัก
             </span>
             {matchedCount > 0 && (
               <span className="font-mono-num text-[11px] font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-1">

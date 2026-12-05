@@ -79,7 +79,10 @@ export function useDashboardData({ effectiveRole, activePersonaId, showToast }) 
   }, [effectiveRole, activePersonaId, filters]);
 
   useEffect(() => {
-    loadDashboardData();
+    const timer = setTimeout(() => {
+      loadDashboardData();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadDashboardData]);
 
   const topCardId = cards[0]?.card_id;

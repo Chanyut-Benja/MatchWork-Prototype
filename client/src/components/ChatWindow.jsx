@@ -2,9 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { ExternalLink, Loader2, MessageCircle, Send, X } from 'lucide-react';
 import { messageApi, TOKEN_STORAGE_KEY } from '../services/api';
-
-const FALLBACK_AVATAR =
-  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&q=80';
+import EntityAvatar from './ui/EntityAvatar';
 
 const QUICK_REPLIES = [
   'สวัสดีครับ สนใจนัดสัมภาษณ์เบื้องต้นครับ',
@@ -53,14 +51,13 @@ export default function ChatWindow({
   }, [match]);
 
   const partnerInfo = useMemo(() => {
-    if (!match) return { title: '', subtitle: '', avatar: FALLBACK_AVATAR };
+    if (!match) return { title: '', subtitle: '', avatar: '', isCandView: true };
     const isCandView = effectiveRole === 'candidate';
     return {
       title: isCandView ? match.job_title : match.candidate_name,
       subtitle: isCandView ? match.company_name : match.candidate_title,
-      avatar: isCandView
-        ? match.company_logo || FALLBACK_AVATAR
-        : match.candidate_avatar || FALLBACK_AVATAR,
+      avatar: isCandView ? match.company_logo : match.candidate_avatar,
+      isCandView,
     };
   }, [match, effectiveRole]);
 
@@ -74,24 +71,25 @@ export default function ChatWindow({
     if (!isOpen || !connectionId) return undefined;
 
     let active = true;
-    setIsLoadingHistory(true);
-    setErrorMsg('');
-
-    messageApi
-      .getMessages(connectionId)
-      .then((res) => {
+    async function fetchMessages() {
+      await Promise.resolve();
+      if (!active) return;
+      setIsLoadingHistory(true);
+      setErrorMsg('');
+      try {
+        const res = await messageApi.getMessages(connectionId);
         if (active && res?.success) {
           setMessages(res.data || []);
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         if (active) {
           setErrorMsg(err?.response?.data?.message || 'ไม่สามารถโหลดประวัติแชทได้');
         }
-      })
-      .finally(() => {
+      } finally {
         if (active) setIsLoadingHistory(false);
-      });
+      }
+    }
+    fetchMessages();
 
     const token = localStorage.getItem(TOKEN_STORAGE_KEY);
     const socket = io(getSocketUrl(), {
@@ -186,10 +184,11 @@ export default function ChatWindow({
         {/* Header */}
         <div className="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <img
+            <EntityAvatar
               src={partnerInfo.avatar}
-              alt={partnerInfo.title}
-              className="w-9 h-9 rounded-md object-cover border border-neutral-200 dark:border-neutral-800 shrink-0"
+              name={partnerInfo.isCandView ? partnerInfo.subtitle || partnerInfo.title : partnerInfo.title}
+              type={partnerInfo.isCandView ? 'company' : 'person'}
+              className="w-9 h-9"
             />
             <div className="min-w-0">
               <div className="flex items-center gap-2">

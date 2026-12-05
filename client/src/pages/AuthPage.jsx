@@ -13,12 +13,13 @@ import BrandMark from '../components/ui/BrandMark';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import QuickAccountSwitcher from '../components/QuickAccountSwitcher';
 import { useAuth } from '../context/AuthContext';
+import { IS_DEMO_ENABLED } from '../utils/env';
 
-const SAMPLE_WEIGHTS = [
-  { tag: 'TypeScript / React', weight: '0.90', matched: true },
-  { tag: 'Node.js & PostgreSQL', weight: '0.85', matched: true },
-  { tag: 'System Architecture', weight: '0.70', matched: true },
-  { tag: 'Kubernetes / Docker', weight: '0.60', matched: false },
+const INITIAL_SKILLS = [
+  { id: 'ts', tag: 'TypeScript / React', weight: 0.9, priority: 'ทักษะหลัก', matched: true },
+  { id: 'node', tag: 'Node.js & PostgreSQL', weight: 0.85, priority: 'ทักษะหลัก', matched: true },
+  { id: 'arch', tag: 'System Architecture', weight: 0.7, priority: 'ทักษะรอง', matched: true },
+  { id: 'k8s', tag: 'Kubernetes / Docker', weight: 0.6, priority: 'เพิ่มเติม', matched: false },
 ];
 
 export default function AuthPage() {
@@ -26,6 +27,17 @@ export default function AuthPage() {
   const [mode, setMode] = useState('login');
   const [showPassword, setShowPassword] = useState(false);
   const [showDemoPanel, setShowDemoPanel] = useState(false);
+  const [sampleSkills, setSampleSkills] = useState(INITIAL_SKILLS);
+
+  const toggleSampleSkill = (id) => {
+    setSampleSkills((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, matched: !item.matched } : item))
+    );
+  };
+
+  const totalWeight = sampleSkills.reduce((sum, s) => sum + s.weight, 0);
+  const matchedWeight = sampleSkills.reduce((sum, s) => (s.matched ? sum + s.weight : sum), 0);
+  const sampleScore = totalWeight > 0 ? Math.round((matchedWeight / totalWeight) * 100) : 0;
 
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
@@ -68,63 +80,66 @@ export default function AuthPage() {
       <header className="border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between">
           <BrandMark />
-          <div className="flex items-center gap-2.5">
-            <span className="hidden sm:inline text-xs text-neutral-500 dark:text-neutral-400">
-              แพลตฟอร์มจับคู่งานสาย Tech ด้วยค่าน้ำหนักทักษะจริง
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowDemoPanel((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-neutral-200 dark:border-neutral-800 rounded-md bg-white dark:bg-[#141416] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-neutral-700 dark:text-neutral-200 transition-colors cursor-pointer"
-            >
-              <Terminal className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400" />
-              โหมดทดสอบ (Demo)
-            </button>
+          <div className="flex items-center gap-2">
+            {IS_DEMO_ENABLED && (
+              <button
+                type="button"
+                onClick={() => setShowDemoPanel((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border rounded-md transition-colors cursor-pointer ${
+                  showDemoPanel
+                    ? 'border-[#111111] dark:border-neutral-300 bg-neutral-100 dark:bg-neutral-800 text-[#111111] dark:text-white'
+                    : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-neutral-700 dark:text-neutral-200'
+                }`}
+              >
+                <Terminal className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400" />
+                <span>ทดลองใช้งาน</span>
+              </button>
+            )}
             <ThemeToggle />
           </div>
         </div>
       </header>
 
-      {/* Main Swiss Grid */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 py-10 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+      {/* Main Grid */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 py-10 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
         {/* Left Editorial Column (7 cols) */}
-        <section className="lg:col-span-7 space-y-8 pt-2">
-          <div className="space-y-4">
-            <p className="font-mono-num text-[11px] uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400 font-medium">
-              Tag-Weighted Matching Engine
-            </p>
-            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-tight leading-[1.15] text-[#111111] dark:text-white">
-              คัดกรองงานและผู้สมัครด้วยค่าน้ำหนักทักษะ ไม่ใช่การเดาจากคีย์เวิร์ด
+        <section className="lg:col-span-7 space-y-7">
+          <div className="space-y-3.5">
+            <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-semibold tracking-tight leading-[1.2] text-[#111111] dark:text-white">
+              คัดกรองงานและผู้สมัคร
+              <br className="hidden sm:inline" /> ด้วยทักษะจริง ไม่ใช่แค่คีย์เวิร์ด
             </h1>
             <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-xl">
-              MatchWork คำนวณความเข้ากันได้จากน้ำหนักความสำคัญของแต่ละทักษะ (0.00–1.00)
-              รูปแบบการทำงาน และช่วงเงินเดือน เพื่อให้ทั้งผู้สมัครและทีม HR เห็นเหตุผลของคะแนนก่อนกดเชื่อมต่อและเริ่มแชททันที
+              MatchWork จัดลำดับความเข้ากันได้จากน้ำหนักความสำคัญของแต่ละทักษะ รูปแบบการทำงาน
+              และช่วงเงินเดือน เพื่อให้ทั้งผู้สมัครและทีมสรรหาเห็นเหตุผลชัดเจนก่อนเชื่อมต่อและคุยงานกันทันที
             </p>
           </div>
 
-          {/* Swiss Spec Table */}
+          {/* Interactive Compatibility Preview */}
           <div className="bg-white dark:bg-[#141416] border border-neutral-200 dark:border-neutral-800 rounded-lg overflow-hidden">
             <div className="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between bg-neutral-50/70 dark:bg-neutral-900/50">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-600" />
                 <span className="text-xs font-medium text-neutral-800 dark:text-neutral-200">
-                  ตัวอย่างการคำนวณ Compatibility Score
+                  ลองคลิกเลือกทักษะเพื่อดูคะแนนความเข้ากันได้
                 </span>
               </div>
               <span className="font-mono-num text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                80% MATCH
+                {sampleScore}% ตรงกัน
               </span>
             </div>
 
             <div className="divide-y divide-neutral-100 dark:divide-neutral-800/80">
-              {SAMPLE_WEIGHTS.map((row) => (
-                <div
-                  key={row.tag}
-                  className="px-4 py-2.5 flex items-center justify-between text-xs"
+              {sampleSkills.map((row) => (
+                <button
+                  key={row.id}
+                  type="button"
+                  onClick={() => toggleSampleSkill(row.id)}
+                  className="w-full px-4 py-2.5 flex items-center justify-between text-xs hover:bg-neutral-50/80 dark:hover:bg-neutral-900/40 transition-colors cursor-pointer text-left"
                 >
                   <div className="flex items-center gap-2.5">
                     <span
-                      className={`w-1.5 h-1.5 rounded-full ${
+                      className={`w-1.5 h-1.5 rounded-full transition-colors ${
                         row.matched ? 'bg-emerald-600' : 'bg-neutral-300 dark:bg-neutral-700'
                       }`}
                     />
@@ -138,12 +153,12 @@ export default function AuthPage() {
                       {row.tag}
                     </span>
                   </div>
-                  <div className="flex items-center gap-4">
-                    <span className="font-mono-num text-neutral-500 dark:text-neutral-400">
-                      w = {row.weight}
+                  <div className="flex items-center gap-3">
+                    <span className="text-[11px] text-neutral-400 dark:text-neutral-500">
+                      {row.priority}
                     </span>
                     <span
-                      className={`font-mono-num text-[11px] px-2 py-0.5 rounded border ${
+                      className={`text-[11px] px-2 py-0.5 rounded border transition-colors ${
                         row.matched
                           ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
                           : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-neutral-400 dark:text-neutral-500'
@@ -152,33 +167,33 @@ export default function AuthPage() {
                       {row.matched ? 'ตรงกัน' : 'ยังไม่ตรง'}
                     </span>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
 
             <div className="px-4 py-3 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50/40 dark:bg-neutral-900/30 grid grid-cols-3 gap-4 text-xs">
               <div>
-                <p className="text-neutral-400 text-[11px]">1. ปัดการ์ด</p>
+                <p className="text-neutral-400 text-[11px]">1. เลือกที่ใช่</p>
                 <p className="font-medium text-neutral-800 dark:text-neutral-200 mt-0.5">
                   สนใจ / ข้าม / บันทึก
                 </p>
               </div>
               <div>
-                <p className="text-neutral-400 text-[11px]">2. Mutual Match</p>
+                <p className="text-neutral-400 text-[11px]">2. จับคู่ตรงกัน</p>
                 <p className="font-medium text-neutral-800 dark:text-neutral-200 mt-0.5">
-                  ใจตรงกันทั้งสองฝั่ง
+                  ตอบรับทั้งสองฝ่าย
                 </p>
               </div>
               <div>
-                <p className="text-neutral-400 text-[11px]">3. Real-time Chat</p>
+                <p className="text-neutral-400 text-[11px]">3. แชทได้ทันที</p>
                 <p className="font-medium text-neutral-800 dark:text-neutral-200 mt-0.5">
-                  นัดสัมภาษณ์ผ่าน Socket
+                  คุยงานและนัดสัมภาษณ์
                 </p>
               </div>
             </div>
           </div>
 
-          {showDemoPanel && (
+          {IS_DEMO_ENABLED && showDemoPanel && (
             <div className="bg-white dark:bg-[#141416] border border-neutral-200 dark:border-neutral-800 rounded-lg p-4 animate-editorial-in">
               <div className="flex items-center justify-between mb-3">
                 <div>
@@ -284,17 +299,6 @@ export default function AuthPage() {
                     </>
                   )}
                 </button>
-
-                <div className="pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
-                  <span>อยากลองระบบทันที?</span>
-                  <button
-                    type="button"
-                    onClick={() => setShowDemoPanel(true)}
-                    className="text-[#111111] dark:text-neutral-100 font-medium underline underline-offset-4 hover:text-emerald-700 dark:hover:text-emerald-400 cursor-pointer"
-                  >
-                    เปิดบัญชีทดสอบ
-                  </button>
-                </div>
               </form>
             ) : (
               <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
@@ -310,7 +314,7 @@ export default function AuthPage() {
                   >
                     <div className="flex items-center gap-1.5 text-xs font-medium text-[#111111] dark:text-neutral-100">
                       <User className="w-3.5 h-3.5" />
-                      ผู้หางาน (Candidate)
+                      ผู้หางาน
                     </div>
                   </button>
                   <button
@@ -324,7 +328,7 @@ export default function AuthPage() {
                   >
                     <div className="flex items-center gap-1.5 text-xs font-medium text-[#111111] dark:text-neutral-100">
                       <Building2 className="w-3.5 h-3.5" />
-                      บริษัท (Recruiter)
+                      บริษัท / ทีมสรรหา
                     </div>
                   </button>
                 </div>
@@ -436,8 +440,8 @@ export default function AuthPage() {
       {/* Footer */}
       <footer className="border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141416]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-neutral-400">
-          <span>MatchWork — Tag-Weighted Tech Talent Matching</span>
-          <span className="font-mono-num">JWT + Socket.IO Real-time</span>
+          <span>MatchWork — แพลตฟอร์มจับคู่งานสายเทคโนโลยี</span>
+          <span>คัดกรองด้วยค่าน้ำหนักทักษะและคุยงานได้ทันที</span>
         </div>
       </footer>
     </div>

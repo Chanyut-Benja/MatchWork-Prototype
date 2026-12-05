@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Briefcase,
   Building2,
   CheckCircle2,
   Heart,
+  Loader2,
   LogOut,
   PlusCircle,
   Settings,
@@ -16,15 +17,28 @@ import ChatWindow from '../components/ChatWindow';
 import MatchSidebar from '../components/MatchSidebar';
 import QuickAccountSwitcher from '../components/QuickAccountSwitcher';
 import SwipeDeck from '../components/SwipeDeck';
-import AdminPage from './AdminPage';
-import JobPostPage from './JobPostPage';
-import ProfileSettingsPage from './ProfileSettingsPage';
 import BrandMark from '../components/ui/BrandMark';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import Toast from '../components/ui/Toast';
 import Tooltip from '../components/ui/Tooltip';
 import { useAuth } from '../context/AuthContext';
 import { useDashboardData } from '../hooks/useDashboardData';
+import { IS_DEMO_ENABLED } from '../utils/env';
+
+const AdminPage = lazy(() => import('./AdminPage'));
+const JobPostPage = lazy(() => import('./JobPostPage'));
+const ProfileSettingsPage = lazy(() => import('./ProfileSettingsPage'));
+
+function PageFallback() {
+  return (
+    <div className="min-h-screen bg-[#FAFAFA] dark:bg-[#0B0B0C] flex flex-col items-center justify-center gap-3">
+      <Loader2 className="w-6 h-6 text-[#111111] dark:text-neutral-100 animate-spin" />
+      <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+        กำลังโหลดหน้า...
+      </p>
+    </div>
+  );
+}
 
 function parseSettingsPath(pathname) {
   if (!pathname.startsWith('/settings')) return null;
@@ -223,13 +237,15 @@ export default function DashboardPage() {
   if (isAdminPage) {
     return (
       <>
-        <AdminPage
-          activeSection={adminSection}
-          onNavigateSection={navigateToAdmin}
-          onBack={navigateToDashboard}
-          onDataChanged={loadDashboardData}
-          onNotify={showToast}
-        />
+        <Suspense fallback={<PageFallback />}>
+          <AdminPage
+            activeSection={adminSection}
+            onNavigateSection={navigateToAdmin}
+            onBack={navigateToDashboard}
+            onDataChanged={loadDashboardData}
+            onNotify={showToast}
+          />
+        </Suspense>
         <Toast toast={toast} onDismiss={() => setToast(null)} />
       </>
     );
@@ -238,26 +254,28 @@ export default function DashboardPage() {
   if (isJobPostPage) {
     return (
       <>
-        <JobPostPage
-          user={user}
-          onBack={navigateToDashboard}
-          onCreated={(result) => {
-            if (result?.data?.job_id) {
-              if (isAdmin) {
-                setPreviewRole('recruiter');
+        <Suspense fallback={<PageFallback />}>
+          <JobPostPage
+            user={user}
+            onBack={navigateToDashboard}
+            onCreated={(result) => {
+              if (result?.data?.job_id) {
+                if (isAdmin) {
+                  setPreviewRole('recruiter');
+                }
+                setActivePersonaId(result.data.job_id);
               }
-              setActivePersonaId(result.data.job_id);
-            }
-            loadDashboardData();
-            navigateToDashboard();
-            showToast(
-              'เผยแพร่ประกาศงานสำเร็จ',
-              result?.message || 'สร้างประกาศงานใหม่และคำนวณผู้สมัครที่ตรงกันแล้ว',
-              'success'
-            );
-          }}
-          onNotify={showToast}
-        />
+              loadDashboardData();
+              navigateToDashboard();
+              showToast(
+                'เผยแพร่ประกาศงานสำเร็จ',
+                result?.message || 'สร้างประกาศงานใหม่และคำนวณผู้สมัครที่ตรงกันแล้ว',
+                'success'
+              );
+            }}
+            onNotify={showToast}
+          />
+        </Suspense>
         <Toast toast={toast} onDismiss={() => setToast(null)} />
       </>
     );
@@ -266,26 +284,28 @@ export default function DashboardPage() {
   if (isSettingsPage) {
     return (
       <>
-        <ProfileSettingsPage
-          effectiveRole={effectiveRole}
-          activePersonaId={activePersonaId}
-          setActivePersonaId={setActivePersonaId}
-          isAdmin={isAdmin}
-          personaOptions={personaOptions}
-          user={user}
-          activeSection={settingsSection}
-          onNavigateSection={navigateToSettings}
-          onBack={navigateToDashboard}
-          onSaved={(result) => {
-            loadDashboardData();
-            showToast(
-              'บันทึกสำเร็จ',
-              result?.message || 'อัปเดตข้อมูลและคำนวณคะแนนใหม่แล้ว',
-              'success'
-            );
-          }}
-          onNotify={showToast}
-        />
+        <Suspense fallback={<PageFallback />}>
+          <ProfileSettingsPage
+            effectiveRole={effectiveRole}
+            activePersonaId={activePersonaId}
+            setActivePersonaId={setActivePersonaId}
+            isAdmin={isAdmin}
+            personaOptions={personaOptions}
+            user={user}
+            activeSection={settingsSection}
+            onNavigateSection={navigateToSettings}
+            onBack={navigateToDashboard}
+            onSaved={(result) => {
+              loadDashboardData();
+              showToast(
+                'บันทึกสำเร็จ',
+                result?.message || 'อัปเดตข้อมูลและคำนวณคะแนนใหม่แล้ว',
+                'success'
+              );
+            }}
+            onNotify={showToast}
+          />
+        </Suspense>
         <Toast toast={toast} onDismiss={() => setToast(null)} />
       </>
     );
@@ -368,7 +388,7 @@ export default function DashboardPage() {
               </Tooltip>
             )}
 
-            <Tooltip label={`รายการจับคู่ (${matches.length})`} side="bottom" align="center" className="lg:hidden">
+            <Tooltip label={`รายการจับคู่ (${matches.length})`} side="bottom" align="center">
               <button
                 type="button"
                 onClick={() => setIsDrawerOpen(true)}
@@ -384,37 +404,39 @@ export default function DashboardPage() {
               </button>
             </Tooltip>
 
-            <div className="relative">
-              <Tooltip label="สลับบัญชีทดสอบ (Demo)" side="bottom" align="center">
-                <button
-                  type="button"
-                  onClick={() => setIsSwitcherOpen((prev) => !prev)}
-                  aria-label="สลับบัญชีทดสอบ (Demo)"
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
-                    isSwitcherOpen
-                      ? 'bg-white dark:bg-neutral-800 text-[#111111] dark:text-white shadow-xs'
-                      : 'text-neutral-600 dark:text-neutral-300 hover:text-[#111111] dark:hover:text-white hover:bg-white dark:hover:bg-neutral-800 hover:shadow-xs'
-                  }`}
-                >
-                  <Terminal className="w-4 h-4" />
-                </button>
-              </Tooltip>
+            {IS_DEMO_ENABLED && (
+              <div className="relative">
+                <Tooltip label="สลับบัญชีทดสอบ (Demo)" side="bottom" align="center">
+                  <button
+                    type="button"
+                    onClick={() => setIsSwitcherOpen((prev) => !prev)}
+                    aria-label="สลับบัญชีทดสอบ (Demo)"
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
+                      isSwitcherOpen
+                        ? 'bg-white dark:bg-neutral-800 text-[#111111] dark:text-white shadow-xs'
+                        : 'text-neutral-600 dark:text-neutral-300 hover:text-[#111111] dark:hover:text-white hover:bg-white dark:hover:bg-neutral-800 hover:shadow-xs'
+                    }`}
+                  >
+                    <Terminal className="w-4 h-4" />
+                  </button>
+                </Tooltip>
 
-              {isSwitcherOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setIsSwitcherOpen(false)}
-                  />
-                  <div className="absolute right-0 mt-2.5 z-50">
-                    <QuickAccountSwitcher
-                      variant="compact"
-                      onSwitched={() => setIsSwitcherOpen(false)}
+                {isSwitcherOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setIsSwitcherOpen(false)}
                     />
-                  </div>
-                </>
-              )}
-            </div>
+                    <div className="absolute right-0 mt-2.5 z-50">
+                      <QuickAccountSwitcher
+                        variant="compact"
+                        onSwitched={() => setIsSwitcherOpen(false)}
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
 
             <span className="h-4 w-px bg-neutral-200 dark:bg-neutral-800 mx-0.5" aria-hidden="true" />
 
@@ -452,10 +474,7 @@ export default function DashboardPage() {
           {/* Context Strip */}
           <div className="max-w-[480px] w-full mx-auto mb-5 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800">
             <div>
-              <p className="font-mono-num text-[10px] uppercase tracking-widest text-neutral-400">
-                {effectiveRole === 'candidate' ? 'Candidate Discover' : 'Recruiter Discover'}
-              </p>
-              <h1 className="text-base font-semibold text-[#111111] dark:text-white flex items-center gap-2 mt-0.5">
+              <h1 className="text-base font-semibold text-[#111111] dark:text-white flex items-center gap-2">
                 {effectiveRole === 'candidate' ? (
                   <>
                     <Briefcase className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
@@ -583,26 +602,6 @@ export default function DashboardPage() {
       />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
-
-      {/* Floating Matches Button (Bottom-Right) */}
-      <div className="fixed bottom-6 right-6 z-40">
-        <Tooltip label="แสดงรายการจับคู่ (Matches)" side="top" align="end">
-          <button
-            type="button"
-            onClick={() => setIsDrawerOpen(true)}
-            aria-label="แสดงรายการจับคู่ (Matches)"
-            className="group relative w-12 h-12 rounded-full bg-[#111111] dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-[#111111] shadow-lg hover:-translate-y-0.5 hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center cursor-pointer border border-neutral-800 dark:border-neutral-200"
-          >
-            <Heart className="w-5 h-5 text-emerald-400 dark:text-emerald-600 transition-transform duration-200 group-hover:scale-110" />
-            {matches.length > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-emerald-600 text-white font-mono-num text-[11px] font-semibold flex items-center justify-center border-2 border-[#FAFAFA] dark:border-[#0B0B0C]">
-                <span className="absolute inset-0 rounded-full bg-emerald-500 animate-ping opacity-40" aria-hidden="true" />
-                <span className="relative">{matches.length}</span>
-              </span>
-            )}
-          </button>
-        </Tooltip>
-      </div>
     </div>
   );
 }
