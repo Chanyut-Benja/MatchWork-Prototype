@@ -7,6 +7,8 @@ COPY client/package*.json ./
 RUN npm ci
 
 COPY client/ ./
+ARG VITE_ENABLE_DEMO=false
+ENV VITE_ENABLE_DEMO=$VITE_ENABLE_DEMO
 RUN npm run build
 
 # Stage 2: Production Express + Socket.io Server
